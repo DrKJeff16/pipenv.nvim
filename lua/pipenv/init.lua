@@ -1,5 +1,16 @@
 local Util = require('pipenv.util')
 
+---@generic T: table, F
+---@param t T
+---@param k any
+---@param fallback F
+---@return F fallback
+local function get(t, k, fallback)
+  return Util.get(t, k, function()
+    return Util.rawset(t, k, fallback)
+  end, true)
+end
+
 ---@class Pipenv
 ---@field clean fun(opts?: Pipenv.CleanOpts, cmd_opts?: Pipenv.CommandOpts)
 ---@field config Pipenv.Config
@@ -22,19 +33,10 @@ local Util = require('pipenv.util')
 ---@field verify fun(opts?: Pipenv.VerifyOpts, cmd_opts?: Pipenv.CommandOpts)
 local M = {}
 
----@param opts? PipenvOpts
-function M.setup(opts)
-  Util.validate({ opts = { opts, { 'table', 'nil' }, true } })
-  assert(Util.executable('pipenv'), 'Pipenv not found in your PATH')
-
-  require('pipenv.config').setup(opts or {})
-end
-
-local Pipenv = setmetatable(M, { ---@type Pipenv
-  ---@param self Pipenv
-  __index = function(self, k)
-    local raw = rawget(self, k) or nil
-    if raw then
+setmetatable(M, {
+  __index = function(self, k) ---@param self Pipenv
+    local raw = Util.get(self, k)
+    if raw ~= nil then
       return raw
     end
 
@@ -43,58 +45,67 @@ local Pipenv = setmetatable(M, { ---@type Pipenv
     end
 
     ---@cast k string
-    if Util.mod_exists('pipenv.' .. k) then
-      return Util.rawset(self, k, require('pipenv.' .. k))
+    if Util.mod_exists('pipenv.' .. k) and k ~= 'init' then
+      return get(self, k, require('pipenv.' .. k))
     end
 
     local Core = require('pipenv.core')
     if k == 'clean' then
-      return Util.rawset(self, k, Core.clean)
+      return get(self, k, Core.clean)
     end
     if k == 'graph' then
-      return Util.rawset(self, k, Core.graph)
+      return get(self, k, Core.graph)
     end
     if k == 'edit' then
-      return Util.rawset(self, k, Core.edit)
+      return get(self, k, Core.edit)
     end
     if k == 'install' then
-      return Util.rawset(self, k, Core.install)
+      return get(self, k, Core.install)
     end
     if k == 'list_installed' then
-      return Util.rawset(self, k, Core.list_installed)
+      return get(self, k, Core.list_installed)
     end
     if k == 'list_scripts' then
-      return Util.rawset(self, k, Core.list_scripts)
+      return get(self, k, Core.list_scripts)
     end
     if k == 'lock' then
-      return Util.rawset(self, k, Core.lock)
+      return get(self, k, Core.lock)
     end
     if k == 'requirements' then
-      return Util.rawset(self, k, Core.requirements)
+      return get(self, k, Core.requirements)
     end
     if k == 'run' then
-      return Util.rawset(self, k, Core.run)
+      return get(self, k, Core.run)
     end
     if k == 'scripts' then
-      return Util.rawset(self, k, Core.scripts)
+      return get(self, k, Core.scripts)
     end
     if k == 'sync' then
-      return Util.rawset(self, k, Core.sync)
+      return get(self, k, Core.sync)
     end
     if k == 'uninstall' then
-      return Util.rawset(self, k, Core.uninstall)
+      return get(self, k, Core.uninstall)
     end
     if k == 'update' then
-      return Util.rawset(self, k, Core.update)
+      return get(self, k, Core.update)
     end
     if k == 'upgrade' then
-      return Util.rawset(self, k, Core.upgrade)
+      return get(self, k, Core.upgrade)
     end
     if k == 'verify' then
-      return Util.rawset(self, k, Core.verify)
+      return get(self, k, Core.verify)
     end
   end,
 })
 
-return Pipenv
+---@param opts PipenvOpts
+---@overload fun()
+function M.setup(opts)
+  Util.validate({ opts = { opts, { 'table', 'nil' }, true } })
+  assert(Util.executable('pipenv'), 'Pipenv not found in your PATH')
+
+  require('pipenv.config').setup(opts or {})
+end
+
+return M
 -- vim: set ts=2 sts=2 sw=2 et ai si sta:
