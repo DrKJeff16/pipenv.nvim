@@ -98,8 +98,7 @@ setmetatable(M, {
   end,
 })
 
----@param opts PipenvOpts
----@overload fun()
+---@param opts? PipenvOpts
 function M.setup(opts)
   Util.validate({ opts = { opts, { 'table', 'nil' }, true } })
   assert(Util.executable('pipenv'), 'Pipenv not found in your PATH')
