@@ -38,7 +38,7 @@ https://github.com/user-attachments/assets/170e9897-c501-4a33-b96a-3e266d79045d
   'DrKJeff16/pipenv.nvim',
   dependencies = {
     'wsdjeg/job.nvim', -- REQUIRED!
-    'xieyonn/spinner.nvim', -- RECOMMENDED
+    'xieyonn/spinner.nvim', -- OPTIONAL
     'wsdjeg/picker.nvim', -- OPTIONAL
   },
   opts = {},
@@ -55,7 +55,7 @@ require('plug').add({
     'DrKJeff16/pipenv.nvim',
     depends = {
       { 'wsdjeg/job.nvim' }, -- REQUIRED!
-      { 'xieyonn/spinner.nvim' }, -- RECOMMENDED
+      { 'xieyonn/spinner.nvim' }, -- OPTIONAL
       { 'wsdjeg/picker.nvim' }, -- OPTIONAL
     },
     config = function()
@@ -75,7 +75,7 @@ require('pckr').add({
     'DrKJeff16/pipenv.nvim',
     requires = {
       'wsdjeg/job.nvim', -- REQUIRED!
-      'xieyonn/spinner.nvim', -- RECOMMENDED
+      'xieyonn/spinner.nvim', -- OPTIONAL
       'wsdjeg/picker.nvim', -- OPTIONAL
     },
     config = function()
@@ -93,7 +93,7 @@ require('pckr').add({
 vim.pack.add({
   { src = 'https://github.com/DrKJeff16/pipenv.nvim' },
   { src = 'https://github.com/wsdjeg/job.nvim' }, -- REQUIRED!
-  { src = 'https://github.com/xieyonn/spinner.nvim' }, -- RECOMMENDED
+  { src = 'https://github.com/xieyonn/spinner.nvim' }, -- OPTIONAL
   { src = 'https://github.com/wsdjeg/picker.nvim' }, -- OPTIONAL
 })
 
@@ -109,7 +109,7 @@ local paq = require('paq')
 paq({
   'DrKJeff16/pipenv.nvim',
   'wsdjeg/job.nvim', -- REQUIRED!
-  'xieyonn/spinner.nvim', -- RECOMMENDED
+  'xieyonn/spinner.nvim', -- OPTIONAL
   'wsdjeg/picker.nvim', -- OPTIONAL
 })
 ```
@@ -255,11 +255,11 @@ To enable verbose mode in any operation simply add a `!` to the command (`:Pipen
 
 You can also pass these flags:
 
-- `dev=true|false` - The command is called with a `--dev` flag.
-- `pre=true|false` - The command is called with a `--pre` flag.
-- `file=/path/to/file` - The command output will be written to the target `file`.
-- `python=PYTHON_VERSION` - The python version for Pipenv to use. Must be formatted correctly
-  (e.g. `python=3.10`, `python=3.13`, ...).
+- `dev=true|false` - Controls whether the command is called with a `--dev` flag.
+- `pre=true|false` - Controls whether the command is called with a `--pre` flag.
+- `file=/path/to/file` - Controls whether the command output will be written to the target `file`.
+- `python=PYTHON_VERSION` - Controls which Python version to use for the virtual environment.
+  **Must be formatted correctly _(e.g. `python=3.10`, `python=3.13`, ...)_.**
 
 Keep in mind that any flag that doesn't get parsed by a subcommand can still be passed,
 only it won't make a difference!
@@ -274,7 +274,7 @@ The valid subcommands are:
 - `list-installed`
 - `list-scripts`
 - `lock`
-- `remove` (calling `:Pipenv! remove` will force its execution instead of enabling verbose mode)
+- `rm` _**(NOTE: Calling `:Pipenv! rm` will force its execution instead of enabling verbose mode)**_
 - `requirements`
 - `run`
 - `scripts`
@@ -363,62 +363,60 @@ Examples:
 :Pipenv dev=true file=/path/to/file requirements  " verbose=false, dev=true, file=/path/to/file
 ```
 
-Note that the `remove` subcommand only supports a bang (`!`) and treats it as "force" instead of
+Note that the `rm` subcommand only supports a bang (`!`) and treats it as "force" instead of
 "verbose":
 
 | Subcommand | Nargs | Force | Dev | Pre | File | Python | Description                                                                                                                                     |
 |------------|-------|-------|-----|-----|------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| `remove`   | `0`   | 󰄬     | 󰅖   | 󰅖   | 󰅖    | 󰅖      | Prompts to run `pipenv --rm` and optionally removes your `Pipfile` and `Pipfile.lock` files. **If called with a bang you will not be prompted** |
+| `rm`       | `0`   | 󰄬     | 󰅖   | 󰅖   | 󰅖    | 󰅖      | Prompts to run `pipenv --rm` and optionally removes your `Pipfile` and `Pipfile.lock` files. **If called with a bang you will not be prompted** |
 
 Examples:
 
 ```vim
-:Pipenv remove     " force=false, you will be prompted
-:Pipenv! remove    " force=true, you will NOT be prompted
+:Pipenv rm     " force=false, you will be prompted
+:Pipenv! rm    " force=true, you will NOT be prompted
 ```
 
 ### `picker.nvim` Integration
 
 ![picker.nvim showcase](./assets/picker_nvim.png)
 
-This plugin has a (rather rough) integration with
-[`wsdjeg/picker.nvim`](https://github.com/wsdjeg/picker.nvim). If you have it installed you can
-run `:Picker pipenv` to use it.
+This plugin has a (rather rough) integration with [`wsdjeg/picker.nvim`](https://github.com/wsdjeg/picker.nvim). If you have it
+installed you can run `:Picker pipenv` to use it.
 
 ---
 
 ## API
 
-Most of the API is publicly available on the main module
-[`pipenv.lua`](https://github.com/DrKJeff16/pipenv.nvim/blob/main/lua/pipenv.lua), which imports the
-utilities from [`core.lua`](https://github.com/DrKJeff16/pipenv.nvim/blob/main/lua/pipenv/core.lua).
+Most of the API is publicly available on the main module [`pipenv.lua`](https://github.com/DrKJeff16/pipenv.nvim/blob/main/lua/pipenv.lua), which imports the utilities
+from [`core.lua`](https://github.com/DrKJeff16/pipenv.nvim/blob/main/lua/pipenv/core.lua).
 
 The operations used by the `:Pipenv` user command are the following:
 
-| Subcommand               | Core Function Called                      |
+| Subcommand               | Callback                                  |
 |--------------------------|-------------------------------------------|
-| `:Pipenv clean`          | `require('pipenv.core').clean()`          |
-| `:Pipenv edit`           | `require('pipenv.core').edit()`           |
-| `:Pipenv graph`          | `require('pipenv.core').graph()`          |
-| `:Pipenv help`           | `require('pipenv.core').help()`           |
-| `:Pipenv install`        | `require('pipenv.core').install()`        |
-| `:Pipenv list-installed` | `require('pipenv.core').list_installed()` |
-| `:Pipenv list-scripts`   | `require('pipenv.core').list_scripts()`   |
-| `:Pipenv lock`           | `require('pipenv.core').lock()`           |
-| `:Pipenv remove`         | `require('pipenv.core').remove()`         |
-| `:Pipenv requirements`   | `require('pipenv.core').requirements()`   |
-| `:Pipenv run`            | `require('pipenv.core').run()`            |
-| `:Pipenv scripts`        | `require('pipenv.core').scripts()`        |
-| `:Pipenv sync`           | `require('pipenv.core').sync()`           |
-| `:Pipenv uninstall`      | `require('pipenv.core').uninstall()`      |
-| `:Pipenv update`         | `require('pipenv.core').update()`         |
-| `:Pipenv upgrade`        | `require('pipenv.core').upgrade()`        |
-| `:Pipenv verify`         | `require('pipenv.core').verify()`         |
+| `:Pipenv clean`            | `require('pipenv.core').clean()`            |
+| `:Pipenv edit`             | `require('pipenv.core').edit()`             |
+| `:Pipenv graph`            | `require('pipenv.core').graph()`            |
+| `:Pipenv help`             | `require('pipenv.core').help()`             |
+| `:Pipenv install`          | `require('pipenv.core').install()`          |
+| `:Pipenv list-installed`   | `require('pipenv.core').list_installed()`   |
+| `:Pipenv list-scripts`     | `require('pipenv.core').list_scripts()`     |
+| `:Pipenv lock`             | `require('pipenv.core').lock()`             |
+| `:Pipenv rm`               | `require('pipenv.core').rm()`               |
+| `:Pipenv requirements`     | `require('pipenv.core').requirements()`     |
+| `:Pipenv run`              | `require('pipenv.core').run()`              |
+| `:Pipenv scripts`          | `require('pipenv.core').scripts()`          |
+| `:Pipenv sync`             | `require('pipenv.core').sync()`             |
+| `:Pipenv uninstall`        | `require('pipenv.core').uninstall()`        |
+| `:Pipenv update`           | `require('pipenv.core').update()`           |
+| `:Pipenv upgrade`          | `require('pipenv.core').upgrade()`          |
+| `:Pipenv verify`           | `require('pipenv.core').verify()`           |
 
 ---
 
 ## License
 
-[MIT](https://github.com/DrKJeff16/pipenv.nvim/blob/main/LICENSE)
+[GNU GPLv2](https://github.com/DrKJeff16/pipenv.nvim/blob/main/LICENSE)
 
 <!-- vim: set ts=2 sts=2 sw=2 et ai si sta: -->
