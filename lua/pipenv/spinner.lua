@@ -39,10 +39,12 @@ local M = {}
 
 ---@param id string
 ---@param opts spinner.Opts|PipenvSpinner.Opts
----@return PipenvSpinner spinner
+---@return PipenvSpinner|nil|? spinner
 ---@nodiscard
 function M.new(id, opts)
-  assert(has_spinner(), 'spinner.nvim is not installed')
+  if not has_spinner() then
+    return
+  end
 
   local S = require('spinner')
   S.config(id, vim.tbl_deep_extend('keep', opts, require('pipenv.config').get().spinner.opts or {}))

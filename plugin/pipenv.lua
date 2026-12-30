@@ -74,7 +74,7 @@ local function complete_fun(_, lead)
     'list-installed',
     'list-scripts',
     'lock',
-    'remove',
+    'rm',
     'requirements',
     'run',
     'scripts',
@@ -117,7 +117,7 @@ local function complete_fun(_, lead)
         'list-installed',
         'list-scripts',
         'lock',
-        'remove',
+        'rm',
         'requirements',
         'run',
         'scripts',
@@ -131,7 +131,7 @@ local function complete_fun(_, lead)
   end
   if subcmd then
     if
-      vim.list_contains({ 'edit', 'help', 'list-installed', 'list-scripts', 'scripts', 'remove' }, subcmd_val)
+      vim.list_contains({ 'edit', 'help', 'list-installed', 'list-scripts', 'scripts', 'rm' }, subcmd_val)
       and not (dev or python or file or dev)
     then
       return {}
@@ -320,7 +320,7 @@ local function popup(valid, except, opts)
           'edit',
           'graph',
           'lock',
-          'remove',
+          'rm',
           'requirements',
           'sync',
           'update',
@@ -345,7 +345,7 @@ vim.api.nvim_create_user_command('Pipenv', function(ctx)
     'list-installed',
     'list-scripts',
     'lock',
-    'remove',
+    'rm',
     'requirements',
     'run',
     'scripts',
@@ -414,7 +414,7 @@ vim.api.nvim_create_user_command('Pipenv', function(ctx)
     Core.list_scripts()
   elseif subcommand == 'list-installed' and #subsubcmd == 0 then
     Core.list_installed()
-  elseif vim.list_contains({ 'edit', 'remove' }, subcommand) and #subsubcmd == 0 then
+  elseif vim.list_contains({ 'edit', 'rm' }, subcommand) and #subsubcmd == 0 then
     Core[subcommand]()
   elseif vim.list_contains({ 'graph', 'scripts' }, subcommand) and #subsubcmd == 0 then
     Core[subcommand]({ python = python })

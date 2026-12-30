@@ -4,7 +4,6 @@
 local Util = require('pipenv.util')
 local Config = require('pipenv.config')
 local ERROR = vim.log.levels.ERROR
-local WARN = vim.log.levels.WARN
 local INFO = vim.log.levels.INFO
 
 local stdout, stderr = {}, {} ---@type string[], string[]
@@ -38,7 +37,6 @@ local function run_cmd(cmd, on_exit, opts)
   end
 
   stdout, stderr = {}, {}
-  local job = require('job')
   if has_spinner() then
     spinner = require('pipenv.spinner').new(
       table.concat(cmd, ' '),
@@ -48,26 +46,26 @@ local function run_cmd(cmd, on_exit, opts)
       spinner:start()
     end
   end
-  local jobid = job.start(cmd, {
+  local jobid = require('job').start(cmd, {
     env = opts.env,
     cwd = opts.cwd,
-    on_stdout = function(_, data)
-      table.insert(stdout, table.concat(data, '\n'))
-    end,
-    on_stderr = function(_, data)
-      table.insert(stderr, table.concat(data, '\n'))
-    end,
     on_exit = function(_, code)
-      if has_spinner() and spinner then
+      if spinner then
         spinner:stop()
       end
 
       on_exit(code, table.concat(stdout, '\n'), table.concat(stderr, '\n'))
     end,
+    on_stderr = function(_, data)
+      table.insert(stderr, table.concat(data, '\n'))
+    end,
+    on_stdout = function(_, data)
+      table.insert(stdout, table.concat(data, '\n'))
+    end,
   })
 
   if vim.list_contains({ 0, -1, -2 }, jobid) then
-    if has_spinner() and spinner then
+    if spinner then
       spinner:stop()
     end
     vim.notify(('Error while executing `%s`!'):format(table.concat(cmd, ' ')), ERROR)
@@ -84,7 +82,7 @@ local function has_pipfile(create)
   end
 
   local pipfile = true
-  if not vim.fn.filereadable('./Pipfile') then
+  if vim.fn.filereadable('./Pipfile') == 0 then
     if not (create and Util.yes_no('No Pipfile found. Create?')) then
       vim.notify('No Pipfile found', ERROR)
       pipfile = false
@@ -135,15 +133,10 @@ function M.retrieve_scripts()
   assert(vim.g.pipenv_setup == 1, 'pipenv.nvim is not configured')
   assert(has_pipfile(), 'No `Pipfile` in the current working directory')
 
-  local stat = vim.uv.fs_stat('Pipfile')
-  if not stat or stat.size == 0 then
-    return
-  end
-  local fd = vim.uv.fs_open('Pipfile', 'r', tonumber('644', 8))
-  if not fd then
-    return
-  end
+  local stat = assert(vim.uv.fs_stat('Pipfile'), 'No Pipfile could be found')
+  assert(stat.size > 0, 'Pipfile seems to be empty')
 
+  local fd = assert(vim.uv.fs_open('Pipfile', 'r', tonumber('644', 8)), 'Unable to open Pipfile')
   local data = assert(vim.uv.fs_read(fd, stat.size), 'Unable to read data from Pipfile')
   assert(vim.uv.fs_close(fd), 'Unable to close file descriptor')
 
@@ -187,7 +180,7 @@ end
 
 ---@param opts? Pipenv.RemoveOpts
 ---@param cmd_opts? Pipenv.CommandOpts
-function M.remove(opts, cmd_opts)
+function M.rm(opts, cmd_opts)
   assert(vim.g.pipenv_setup == 1, 'pipenv.nvim is not configured')
   assert(has_pipfile(false), 'No `Pipfile` in the current working directory')
 
@@ -225,9 +218,9 @@ function M.remove(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('%s - No output'):format(cmd_str), INFO)
     end
-    vim.notify(('%s - No output'):format(cmd_str), INFO)
   end, cmd_opts)
 
   if not opts.verbose then
@@ -318,9 +311,9 @@ function M.graph(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -382,9 +375,9 @@ function M.lock(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -435,9 +428,9 @@ function M.clean(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -488,9 +481,9 @@ function M.verify(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -555,9 +548,9 @@ function M.sync(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -622,9 +615,9 @@ function M.update(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -689,9 +682,9 @@ function M.upgrade(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -733,9 +726,9 @@ function M.scripts(opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -812,9 +805,9 @@ function M.install(packages, opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -891,9 +884,9 @@ function M.uninstall(packages, opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given!'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -960,9 +953,9 @@ function M.run(command, opts, cmd_opts)
         width = config.output.width,
         zindex = config.output.zindex,
       })
-      return
+    else
+      vim.notify(('(%s): No output given'):format(cmd_str), INFO)
     end
-    vim.notify(('(%s): No output given'):format(cmd_str), INFO)
   end, cmd_opts)
 end
 
@@ -1029,8 +1022,7 @@ function M.requirements(opts, cmd_opts)
       return
     end
 
-    local stat = vim.uv.fs_stat(opts.file)
-    if stat and stat.size ~= 0 and Util.yes_no(("Overwrite '%s'?"):format(opts.file)) then
+    if vim.uv.fs_stat(opts.file) and Util.yes_no(("Overwrite '%s'?"):format(opts.file)) then
       return
     end
 
@@ -1069,7 +1061,7 @@ Subcommands:
   :Pipenv[!] clean [python=<VERSION>]
   :Pipenv[!] install [dev=true|false] [pre=true|false] [python=<VERSION>] [<pkg1> [<pkg2> [...]\]\]
   :Pipenv[!] lock [pre=true|false] [python=<VERSION>]
-  :Pipenv[!] remove
+  :Pipenv[!] rm
   :Pipenv[!] requirements [dev=true|false] [file=/path/to/file] [python=<VERSION>]
   :Pipenv[!] run [python=<VERSION>] <command> [<args> [...]\]
   :Pipenv[!] sync [dev=true|false] [pre=true|false] [python=<VERSION>]
