@@ -1,53 +1,80 @@
 ---@module 'pipenv._meta'
 
-local ERROR = vim.log.levels.ERROR
-local WARN = vim.log.levels.WARN
 local Util = require('pipenv.util')
 
----@class Pipenv.Config
-local M = {}
-
+local defaults = { ---@type PipenvDefaults
+  env = {},
+  output = { border = 'single', float = true, height = 0.85, split = 'right', width = 0.85, zindex = 100 },
+  spinner = {
+    enabled = false,
+    opts = {
+      hl_group = 'Special',
+      kind = 'cursor',
+      pattern = 'dots13',
+      zindex = 100,
+      -- attach = {},
+      -- col = 0,
+      -- fmt = function(event) return '' end,
+      -- initial_delay_ms = 10,
+      -- ns = 0,
+      -- on_update_ui = function(event) end,
+      -- placeholder = false,
+      -- row = 0,
+      -- ttl_ms = 100,
+      -- ui_scope = 'Foo',
+      -- winblend = 10,
+    },
+  },
+}
+local options = vim.deepcopy(defaults)
 local env = {} ---@type table<string, string|number>
 
----@return table<string, string|number> env
-function M.get_env()
-  return env
+---@generic T: table, F
+---@param t T
+---@param k any
+---@param fallback F
+---@return F fallback
+local function get(t, k, fallback)
+  return Util.get(t, k, function()
+    return Util.rawset(t, k, fallback)
+  end, true)
 end
 
----@return PipenvDefaults defaults
-function M.get_defaults()
-  return { ---@type PipenvDefaults
-    output = { border = 'single', float = true, height = 0.85, split = 'right', width = 0.85, zindex = 100 },
-    spinner = {
-      enabled = false,
-      opts = {
-        hl_group = 'Special',
-        kind = 'cursor',
-        pattern = 'dots13',
-        zindex = 100,
-        -- attach = {},
-        -- col = 0,
-        -- fmt = function(event) return '' end,
-        -- initial_delay_ms = 10,
-        -- ns = 0,
-        -- on_update_ui = function(event) end,
-        -- placeholder = false,
-        -- row = 0,
-        -- ttl_ms = 100,
-        -- ui_scope = 'Foo',
-        -- winblend = 10,
-      },
-    },
-    env = {},
-  }
-end
+---@class Pipenv.Config
+---@field get fun(): options: PipenvDefaults
+---@field get_defaults fun(): defaults: PipenvDefaults
+---@field get_env fun(): env: table<string, string|number>
+local M = {}
 
-local options = M.get_defaults()
+setmetatable(M, {
+  __index = function(self, k)
+    local raw = Util.get(self, k)
+    if raw ~= nil then
+      return raw
+    end
 
----@return PipenvDefaults options
-function M.get()
-  return options
-end
+    if type(k) ~= 'string' then
+      return
+    end
+
+    ---@cast k string
+    if k == 'get' then
+      return get(self, k, function()
+        return options
+      end)
+    end
+    if k == 'get_defaults' then
+      return get(self, k, function()
+        return defaults
+      end)
+    end
+    if k == 'get_env' then
+      return get(self, k, function()
+        return env
+      end)
+    end
+  end,
+})
 
 function M.gen_env()
   options.env = options.env or {}
@@ -56,28 +83,6 @@ function M.gen_env()
   end
 
   local types = { ---@type PipenvEnvTypes
-    install = {
-      install_dependencies = { type = 'boolean', var = 'PIPENV_INSTALL_DEPENDENCIES' },
-      install_timeout = { type = 'number', var = 'PIPENV_INSTALL_TIMEOUT' },
-      max_depth = { type = 'number', var = 'PIPENV_MAX_DEPTH' },
-      pypi_mirror = { type = 'string', var = 'PIPENV_PYPI_MIRROR' },
-      resolve_vcs = { type = 'boolean', var = 'PIPENV_RESOLVE_VCS' },
-      skip_lock = { type = 'boolean', var = 'PIPENV_SKIP_LOCK' },
-      timeout = { type = 'number', var = 'PIPENV_TIMEOUT' },
-    },
-    virtual_env = {
-      ignore_virtual_envs = { type = 'boolean', var = 'PIPENV_IGNORE_VIRTUALENVS' },
-      python_path = { type = 'string', var = 'PIPENV_PYTHON' },
-      python_version = { type = 'string', var = 'PIPENV_DEFAULT_PYTHON_VERSION' },
-      venv_in_project = { type = 'boolean', var = 'PIPENV_VENV_IN_PROJECT' },
-      venv_name = { type = 'string', var = 'PIPENV_CUSTOM_VENV_NAME' },
-      venv_path = { type = 'string', var = 'PIPENV_VIRTUALENV' },
-    },
-    file_location = {
-      cache_dir = { type = 'string', var = 'PIPENV_CACHE_DIR' },
-      dotenv_location = { type = 'string', var = 'PIPENV_DOTENV_LOCATION' },
-      pipfile_path = { type = 'string', var = 'PIPENV_PIPFILE' },
-    },
     behavior = {
       auto_accept = { type = 'boolean', var = 'PIPENV_YES' },
       clear_cache = { type = 'boolean', var = 'PIPENV_CLEAR' },
@@ -92,7 +97,29 @@ function M.gen_env()
       site_packages = { type = 'boolean', var = 'PIPENV_SITE_PACKAGES' },
       verbose = { type = 'boolean', var = 'PIPENV_VERBOSE' },
     },
+    file_location = {
+      cache_dir = { type = 'string', var = 'PIPENV_CACHE_DIR' },
+      dotenv_location = { type = 'string', var = 'PIPENV_DOTENV_LOCATION' },
+      pipfile_path = { type = 'string', var = 'PIPENV_PIPFILE' },
+    },
+    install = {
+      install_dependencies = { type = 'boolean', var = 'PIPENV_INSTALL_DEPENDENCIES' },
+      install_timeout = { type = 'number', var = 'PIPENV_INSTALL_TIMEOUT' },
+      max_depth = { type = 'number', var = 'PIPENV_MAX_DEPTH' },
+      pypi_mirror = { type = 'string', var = 'PIPENV_PYPI_MIRROR' },
+      resolve_vcs = { type = 'boolean', var = 'PIPENV_RESOLVE_VCS' },
+      skip_lock = { type = 'boolean', var = 'PIPENV_SKIP_LOCK' },
+      timeout = { type = 'number', var = 'PIPENV_TIMEOUT' },
+    },
     security = { pyup_api_key = { type = 'string', var = 'PIPENV_PYUP_Core_KEY' } },
+    virtual_env = {
+      ignore_virtual_envs = { type = 'boolean', var = 'PIPENV_IGNORE_VIRTUALENVS' },
+      python_path = { type = 'string', var = 'PIPENV_PYTHON' },
+      python_version = { type = 'string', var = 'PIPENV_DEFAULT_PYTHON_VERSION' },
+      venv_in_project = { type = 'boolean', var = 'PIPENV_VENV_IN_PROJECT' },
+      venv_name = { type = 'string', var = 'PIPENV_CUSTOM_VENV_NAME' },
+      venv_path = { type = 'string', var = 'PIPENV_VIRTUALENV' },
+    },
   }
 
   local err = ''
@@ -116,7 +143,7 @@ function M.gen_env()
   end
 
   if err ~= '' then
-    vim.notify(err, ERROR)
+    vim.notify(err, vim.log.levels.ERROR)
   end
 end
 
@@ -124,15 +151,15 @@ end
 function M.setup(opts)
   Util.validate({ opts = { opts, { 'table', 'nil' }, true } })
   if not Util.mod_exists('job') then
-    error('`job.nvim` is not installed!', ERROR)
+    error('`job.nvim` is not installed!')
     vim.g.pipenv_setup = 0
   end
 
-  options = vim.tbl_deep_extend('force', M.get_defaults(), opts or {})
+  options = vim.tbl_deep_extend('force', defaults, opts or {})
   M.gen_env()
 
   if options.spinner.enabled and not Util.mod_exists('spinner') then
-    vim.notify("`spinner.nvim` integration enabled, but it's not installed!", WARN)
+    vim.notify("`spinner.nvim` integration enabled, but it's not installed", vim.log.levels.WARN)
     options.spinner.enabled = false
   end
 
